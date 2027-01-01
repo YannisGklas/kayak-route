@@ -10,9 +10,9 @@ html,body{height:100%}
 body{margin:0;display:flex;flex-direction:column;height:100dvh;background:var(--bg);color:var(--ink);font:400 16px/1.4 "Roboto Condensed",sans-serif-condensed,system-ui,sans-serif;overflow:hidden}
 #map{position:relative;flex:1;min-height:180px;background:var(--sea)}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
-#msg{position:absolute;left:12px;right:12px;top:12px;text-align:center;pointer-events:none}
+#msg{position:absolute;left:12px;right:12px;top:66px;text-align:center;pointer-events:none}
 #msg span{display:inline-block;padding:6px 12px;border-radius:6px;background:var(--bg);font-size:15px}
-#kind{position:absolute;left:12px;bottom:48px;display:flex}#kind button{border-radius:8px 0 0 8px}#kind button+button{border-radius:0 8px 8px 0;border-left:0}#kind [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#kind{position:absolute;left:12px;top:12px;display:flex}#kind button{border-radius:8px 0 0 8px}#kind button+button{border-radius:0 8px 8px 0;border-left:0}#kind [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #osm{position:absolute;right:0;bottom:0;padding:1px 6px;background:var(--bg);font-size:12px}
 #zoom{position:absolute;right:12px;bottom:32px;display:grid;gap:8px}
 button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:600 16px "Roboto Condensed",sans-serif-condensed,system-ui,sans-serif;cursor:pointer}
@@ -27,7 +27,7 @@ h1{margin:0;font-size:34px;line-height:1.05;font-weight:700;font-variant-numeric
 #speed{display:flex;align-items:center;gap:8px}
 #speed button{width:44px;padding:0;font-size:20px}
 #kn{width:62px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
-#acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+#acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
 #name{grid-column:1/-1;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:400 16px "Roboto Condensed",sans-serif-condensed,system-ui,sans-serif}
 #send{grid-column:1/-1;background:var(--route);border-color:var(--route);color:var(--on)}
 dialog{max-width:340px;border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0008}dialog b{font-size:20px}dialog button{width:100%;margin-top:10px}#go{background:var(--route);border-color:var(--route);color:var(--on)}
@@ -44,7 +44,7 @@ small{font-size:13px;color:var(--dim)}
 <div id="panel"><div>
 <div id="sum"><div><h1 id="total">0.00 nm</h1><p id="time"></p></div>
 <div id="speed"><button id="slow" aria-label="Πιο αργά">−</button><span id="kn"></span><button id="fast" aria-label="Πιο γρήγορα">+</button></div></div>
-<div id="acts"><button id="undo">Αναίρεση</button><button id="all">Όλη η διαδρομή</button><button id="clear">Καθάρισμα</button><input id="name" maxlength="24" autocomplete="off" aria-label="Όνομα διαδρομής" placeholder="Όνομα διαδρομής"><button id="send">Στείλε στο ρολόι</button></div></div>
+<div id="acts"><button id="pop">Σβήσε τελευταίο</button><button id="undo">Αναίρεση</button><button id="all">Όλη η διαδρομή</button><button id="clear">Καθάρισμα</button><input id="name" maxlength="24" autocomplete="off" aria-label="Όνομα διαδρομής" placeholder="Όνομα διαδρομής"><button id="send">Στείλε στο ρολόι</button></div></div>
 <details id="how"><summary>Αν δεν φτάνει στο ρολόι</summary>
 <ol><li>Άνοιξε αυτή τη σελίδα από το ρολόι: στη Route κράτα το UP και διάλεξε Plan on phone. Το Connect IQ στο κινητό πρέπει να δείχνει το ρολόι συνδεδεμένο. Αν την άνοιξες μόνος σου από τον browser, η αποστολή δεν γίνεται.</li><li>Αλλιώς, πάτα Αντιγραφή. Στην εφαρμογή Connect IQ βρες το Sea Kayak Buddy (πρώην Kayak Speed), πάτα Settings, κάνε επικόλληση στο πεδίο Route και αποθήκευσε.</li></ol>
 <button id="copy">Αντιγραφή</button>
@@ -121,9 +121,9 @@ function paint(){
 function ui(){
   let t=0;for(let i=1;i<pts.length;i++)t+=nm(pts[i-1],pts[i]);
   $('total').textContent=fmt(t)+' nm';const m=Math.round(t/kn*60);
-  $('time').textContent=(m<60?m+' λεπτά':Math.floor(m/60)+' ώ. '+String(m%60).padStart(2,'0')+' λ.')+' με '+knText()+' κόμβους';
+  $('time').textContent=(m<60?m+' λεπτά':Math.floor(m/60)+' ώ. '+String(m%60).padStart(2,'0')+' λ.');
   $('kn').textContent=knText()+' kn';$('slow').disabled=kn<=2;$('fast').disabled=kn>=6;
-  $('undo').disabled=!past.length;$('clear').disabled=!pts.length;$('all').disabled=$('copy').disabled=$('send').disabled=pts.length<2;
+  $('undo').disabled=!past.length;$('clear').disabled=$('pop').disabled=!pts.length;$('all').disabled=$('copy').disabled=$('send').disabled=pts.length<2;
   $('text').value=pts.map(p=>p[0].toFixed(5)+','+p[1].toFixed(5)).join(';');
   const s=note||(!coast?'Φορτώνει ο χάρτης…':pts.length===0?'Πάτα στη θάλασσα για το πρώτο σημείο':pts.length===1?'Πάτα για το επόμενο σημείο':'');
   $('msg').hidden=!s;$('msg').firstChild.textContent=s;save();draw();
@@ -132,7 +132,8 @@ let timer;const say=s=>{note=s;ui();clearTimeout(timer);timer=setTimeout(()=>{no
 const keep=()=>{dirty=true;past.push(pts.map(p=>[...p]));if(past.length>100)past.shift()};
 function zoomAt(f,x,y){const s=Math.min(60000,Math.max(40,v.s*f)),k=1/v.s-1/s;v.x+=(x-W/2)*k;v.y+=(y-H/2)*k;v.s=s;save();draw()}
 function fit(){const X=pts.map(p=>mx(p[1])),Y=pts.map(p=>my(p[0])),a=Math.min(...X),b=Math.max(...X),e=Math.min(...Y),f=Math.max(...Y);
-  v={x:(a+b)/2,y:(e+f)/2,s:Math.min(30000,Math.max(40,Math.min((W-90)/(b-a||1e-9),(H-90)/(f-e||1e-9))))};save();draw()}
+// χώρος για τα κουμπιά πάνω και δεξιά
+  const k=Math.min(30000,Math.max(40,Math.min((W-130)/(b-a||1e-9),(H-140)/(f-e||1e-9))));v={x:(a+b)/2+26/k,y:(e+f)/2-12/k,s:k};save();draw()}
 const down=new Map();let moved=false,multi=false,start=null,grabbed=false;
 const pos=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 c.addEventListener('pointerdown',e=>{const p=pos(e);try{c.setPointerCapture(e.pointerId)}catch{}down.set(e.pointerId,p);
@@ -156,6 +157,7 @@ c.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*.001
 $('in').onclick=()=>zoomAt(1.6,W/2,H/2);$('out').onclick=()=>zoomAt(1/1.6,W/2,H/2);
 $('slow').onclick=()=>{kn=Math.max(2,kn-.25);ui()};$('fast').onclick=()=>{kn=Math.min(6,kn+.25);ui()};
 $('undo').onclick=()=>{dirty=true;if(past.length)pts=past.pop();ui()};
+$('pop').onclick=()=>{keep();pts.pop();ui()};
 $('clear').onclick=()=>{keep();pts=[];dirty=false;name=$('name').value='';say('Καθάρισε. Με Αναίρεση γυρνάει πίσω.')};
 $('all').onclick=fit;$('rich').onclick=()=>kind(true);$('plain').onclick=()=>kind(false);kind(rich);
 $('name').value=name;$('name').oninput=e=>{name=e.target.value;save()};

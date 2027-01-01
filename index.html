@@ -12,7 +12,9 @@ body{margin:0;display:flex;flex-direction:column;height:100dvh;background:var(--
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
 #msg{position:absolute;left:12px;right:12px;top:12px;text-align:center;pointer-events:none}
 #msg span{display:inline-block;padding:6px 12px;border-radius:6px;background:var(--bg);font-size:15px}
-#zoom{position:absolute;right:12px;bottom:12px;display:grid;gap:8px}
+#kind{position:absolute;left:12px;bottom:48px;display:flex}#kind button{border-radius:8px 0 0 8px}#kind button+button{border-radius:0 8px 8px 0;border-left:0}#kind [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#osm{position:absolute;right:0;bottom:0;padding:1px 6px;background:var(--bg);font-size:12px}
+#zoom{position:absolute;right:12px;bottom:32px;display:grid;gap:8px}
 button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:600 16px "Roboto Condensed",sans-serif-condensed,system-ui,sans-serif;cursor:pointer}
 button:disabled{opacity:.4;cursor:default}
 button:focus-visible,summary:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--route);outline-offset:2px}
@@ -36,6 +38,8 @@ small{font-size:13px;color:var(--dim)}
 </style></head><body>
 <div id="map"><canvas id="c" aria-label="Χάρτης. Πάτα για να βάλεις σημείο."></canvas>
 <div id="msg" role="status"><span>Φορτώνει ο χάρτης…</span></div>
+<div id="kind" role="group" aria-label="Χάρτης"><button id="rich">Αναλυτικός</button><button id="plain">Απλός</button></div>
+<div id="osm">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></div>
 <div id="zoom"><button id="in" aria-label="Πιο κοντά">+</button><button id="out" aria-label="Πιο μακριά">−</button></div></div>
 <div id="panel"><div>
 <div id="sum"><div><h1 id="total">0.00 nm</h1><p id="time"></p></div>
@@ -69,6 +73,23 @@ const css=n=>{const e=document.createElement('i');e.style.color=`var(--${n})`;do
 let col={};const colours=()=>{for(const n of['bg','ink','dim','sea','land','coast','route','on'])col[n]=css(n)};
 let queued=false;const draw=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;paint()})}};
 function text(t,x,y,f,fill,halo){g.font=f+' "Roboto Condensed",sans-serif-condensed,system-ui,sans-serif';g.lineJoin='round';g.lineWidth=4;g.strokeStyle=halo;g.strokeText(t,x,y);g.fillStyle=fill;g.fillText(t,x,y)}
+// Αναλυτικός χάρτης: πλακίδια OpenStreetMap πάνω από τον απλό, που φαίνεται όσο φορτώνουν ή χωρίς ίντερνετ.
+// Ζητάμε μόνο όσα φαίνονται και αφού σταθεί ο χάρτης, όπως θέλουν οι όροι τους.
+let rich=true;try{rich=localStorage.getItem(KEY+'-map')!=='plain'}catch{}
+const tiles=new Map();let want=[],wait,failed=false,told=false;
+function fetchTiles(){for(const k of want)if(!tiles.has(k)){const i=new Image();tiles.set(k,i);i.onload=()=>{failed=told=false;draw()};
+    i.onerror=()=>{tiles.delete(k);if(!failed){failed=true;setTimeout(()=>{failed=false;draw()},15000);if(!told){told=true;say('Ο αναλυτικός χάρτης δεν φορτώνει, δείχνω τον απλό')}}};i.src='https://tile.openstreetmap.org/'+k+'.png'}
+  for(const k of tiles.keys()){if(tiles.size<=400)break;if(!want.includes(k))tiles.delete(k)}}
+function paintTiles(){
+  const top=Math.min(18,Math.max(5,Math.round(Math.log2(v.s*360/256))));want=[];
+  for(let z=Math.max(5,top-4);z<=top;z++){const n=2**z,u=360/n,px=u*v.s; // u: πλευρά πλακιδίου σε μοίρες
+    const X=x=>sx(x*u-204),Y=y=>sy(y*u-139),tx=x=>Math.floor((x+204)/u),ty=y=>Math.floor((y+139)/u);
+    for(let x=tx(v.x-W/2/v.s);x<=tx(v.x+W/2/v.s);x++)for(let y=ty(v.y-H/2/v.s);y<=ty(v.y+H/2/v.s);y++){
+      if(x<0||y<0||x>=n||y>=n)continue;const k=z+'/'+x+'/'+y,i=tiles.get(k);if(z===top)want.push(k);
+      if(i&&i.complete&&i.naturalWidth)g.drawImage(i,X(x),Y(y),px+.5,px+.5)}}
+  clearTimeout(wait);if(!failed&&want.some(k=>!tiles.has(k)))wait=setTimeout(fetchTiles,150)}
+const kind=b=>{rich=b;failed=told=false;try{localStorage.setItem(KEY+'-map',b?'rich':'plain')}catch{}
+  $('rich').setAttribute('aria-pressed',b);$('plain').setAttribute('aria-pressed',!b);$('osm').hidden=!b;draw()};
 function paint(){
   const d=devicePixelRatio||1;g.setTransform(d,0,0,d,0,0);g.fillStyle=col.sea;g.fillRect(0,0,W,H);
   g.textAlign='center';g.textBaseline='middle';
@@ -83,6 +104,7 @@ function paint(){
       const w=p[3].length*4+10;if(used.some(u=>Math.abs(u[0]-x)<u[2]+w&&Math.abs(u[1]-y)<26))continue;
       used.push([x,y,w]);g.fillStyle=col.dim;g.beginPath();g.arc(x,y,2.5,0,7);g.fill();text(p[3],x,y-11,'400 14px',col.ink,col.land);if(used.length>22)break}
   }
+  if(rich&&W)paintTiles();
   const q=pts.map(at);
   if(q.length){
     g.strokeStyle=col.route;g.lineWidth=3;g.lineJoin='round';g.beginPath();q.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.stroke();
@@ -134,7 +156,7 @@ $('in').onclick=()=>zoomAt(1.6,W/2,H/2);$('out').onclick=()=>zoomAt(1/1.6,W/2,H/
 $('slow').onclick=()=>{kn=Math.max(2,kn-.25);ui()};$('fast').onclick=()=>{kn=Math.min(6,kn+.25);ui()};
 $('undo').onclick=()=>{dirty=true;if(past.length)pts=past.pop();ui()};
 $('clear').onclick=()=>{keep();pts=[];dirty=false;name=$('name').value='';say('Καθάρισε. Με Αναίρεση γυρνάει πίσω.')};
-$('all').onclick=fit;
+$('all').onclick=fit;$('rich').onclick=()=>kind(true);$('plain').onclick=()=>kind(false);kind(rich);
 $('name').value=name;$('name').oninput=e=>{name=e.target.value;save()};
 // Η εφαρμογή που άνοιξε τη σελίδα πιάνει τη διεύθυνση και δίνει τις τιμές στο ρολόι: connectiq://oauth στο Connect IQ, http://localhost στο Garmin Connect.
 $('send').onclick=()=>$('ask').showModal();$('no').onclick=()=>$('ask').close();

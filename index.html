@@ -28,6 +28,7 @@ h1{margin:0;font-size:34px;line-height:1.05;font-weight:700;font-variant-numeric
 #acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
 #name{grid-column:1/-1;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:400 16px "Roboto Condensed",sans-serif-condensed,system-ui,sans-serif}
 #send{grid-column:1/-1;background:var(--route);border-color:var(--route);color:var(--on)}
+dialog{max-width:340px;border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0008}dialog b{font-size:20px}dialog button{width:100%;margin-top:10px}#go{background:var(--route);border-color:var(--route);color:var(--on)}
 details{margin-top:10px}summary{min-height:32px;cursor:pointer;color:var(--dim)}
 ol{margin:4px 0;padding-left:22px}p{margin:8px 0 0}
 a{color:inherit}textarea{margin-top:8px;width:100%;height:64px;font-size:16px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
@@ -41,10 +42,11 @@ small{font-size:13px;color:var(--dim)}
 <div id="speed"><button id="slow" aria-label="Πιο αργά">−</button><span id="kn"></span><button id="fast" aria-label="Πιο γρήγορα">+</button></div></div>
 <div id="acts"><button id="undo">Αναίρεση</button><button id="all">Όλη η διαδρομή</button><button id="clear">Καθάρισμα</button><input id="name" maxlength="24" autocomplete="off" aria-label="Όνομα διαδρομής" placeholder="Όνομα διαδρομής"><button id="send">Στείλε στο ρολόι</button></div></div>
 <details id="how"><summary>Αν δεν φτάνει στο ρολόι</summary>
-<ol><li>Άνοιξε αυτή τη σελίδα από το ρολόι: στη Route κράτα το UP και διάλεξε Plan on phone ή Plan (Connect). Αν την άνοιξες μόνος σου από τον browser, η αποστολή δεν γίνεται.</li><li>Αλλιώς, πάτα Αντιγραφή. Στην εφαρμογή Connect IQ βρες το Kayak Speed, πάτα Settings, κάνε επικόλληση στο πεδίο Route και αποθήκευσε.</li></ol>
+<ol><li>Άνοιξε αυτή τη σελίδα από το ρολόι: στη Route κράτα το UP και διάλεξε Plan on phone. Το Connect IQ στο κινητό πρέπει να δείχνει το ρολόι συνδεδεμένο. Αν την άνοιξες μόνος σου από τον browser, η αποστολή δεν γίνεται.</li><li>Αλλιώς, πάτα Αντιγραφή. Στην εφαρμογή Connect IQ βρες το Kayak Speed, πάτα Settings, κάνε επικόλληση στο πεδίο Route και αποθήκευσε.</li></ol>
 <button id="copy">Αντιγραφή</button>
 <textarea id="text" readonly aria-label="Η διαδρομή σαν κείμενο"></textarea>
 <p><small>Για σχεδιασμό, όχι για ναυσιπλοΐα: δεν δείχνει βάθη, ξέρες ή πολύ μικρές βραχονησίδες, και η ακτή μπορεί να απέχει λίγο από την πραγματική. Ακτογραμμή: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Τοποθεσίες: GeoNames (CC BY).</small></p></details></div>
+<dialog id="ask" aria-labelledby="askh"><b id="askh">Σύνδεσε πρώτα το Connect IQ</b><p>Άνοιξε την εφαρμογή Connect IQ και περίμενε να δείξει το ρολόι συνδεδεμένο. Μετά γύρνα εδώ και στείλε τη διαδρομή. Ό,τι σχεδίασες μένει.</p><button id="go">Είναι συνδεδεμένο, στείλε</button><button id="no">Όχι ακόμα</button></dialog>
 <script>{
 const $=i=>document.getElementById(i),c=$('c'),g=c.getContext('2d'),KEY='kayak-route-2',MAX=50;
 const R=180/Math.PI,mx=lon=>lon-24,my=lat=>-(R*Math.log(Math.tan(Math.PI/4+lat/R/2))-41); // Mercator, σε μοίρες
@@ -135,7 +137,8 @@ $('clear').onclick=()=>{keep();pts=[];dirty=false;name=$('name').value='';say('�
 $('all').onclick=fit;
 $('name').value=name;$('name').oninput=e=>{name=e.target.value;save()};
 // Η εφαρμογή που άνοιξε τη σελίδα πιάνει τη διεύθυνση και δίνει τις τιμές στο ρολόι: connectiq://oauth στο Connect IQ, http://localhost στο Garmin Connect.
-$('send').onclick=()=>{const n=name.trim()||'Route '+new Date().toLocaleString('el-GR',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}).replace(',','');
+$('send').onclick=()=>$('ask').showModal();$('no').onclick=()=>$('ask').close();
+$('go').onclick=()=>{$('ask').close();const n=name.trim()||'Route '+new Date().toLocaleString('el-GR',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}).replace(',','');
   dirty=false;save();
   location.href=(/via=gcm/.test(location.href)?'http://localhost/':'connectiq://oauth')+'?route='+pts.map(p=>p[0].toFixed(5)+'_'+p[1].toFixed(5)).join('_')+'&name='+encodeURIComponent(n);
   setTimeout(()=>{$('how').open=true;say('Αν δεν έφτασε στο ρολόι, δες πιο κάτω')},3000)};

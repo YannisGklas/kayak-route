@@ -26,7 +26,8 @@ h1{margin:0;font-size:34px;line-height:1.05;font-weight:700;font-variant-numeric
 #speed button{width:44px;padding:0;font-size:20px}
 #kn{width:62px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
 #acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
-#name{grid-column:1/-1;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:400 16px "Roboto Condensed",sans-serif-condensed,system-ui,sans-serif}
+#acts input{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:400 16px "Roboto Condensed",sans-serif-condensed,system-ui,sans-serif}
+#name{grid-column:span 2}#code{text-transform:uppercase}#code::placeholder{text-transform:none}
 #send{grid-column:1/-1;background:var(--route);border-color:var(--route);color:var(--on)}
 details{margin-top:10px}summary{min-height:32px;cursor:pointer;color:var(--dim)}
 ol{margin:4px 0;padding-left:22px}p{margin:8px 0 0}
@@ -39,9 +40,11 @@ small{font-size:13px;color:var(--dim)}
 <div id="panel"><div>
 <div id="sum"><div><h1 id="total">0.00 nm</h1><p id="time"></p></div>
 <div id="speed"><button id="slow" aria-label="Πιο αργά">−</button><span id="kn"></span><button id="fast" aria-label="Πιο γρήγορα">+</button></div></div>
-<div id="acts"><button id="undo">Αναίρεση</button><button id="all">Όλη η διαδρομή</button><button id="clear">Καθάρισμα</button><input id="name" maxlength="24" autocomplete="off" aria-label="Όνομα διαδρομής" placeholder="Όνομα διαδρομής"><button id="send">Στείλε στο ρολόι</button></div></div>
-<details id="how"><summary>Αν δεν φτάνει στο ρολόι</summary>
-<ol><li>Άνοιξε αυτή τη σελίδα από το ρολόι: στη Route κράτα το UP και διάλεξε Plan on phone ή Plan (Connect). Αν την άνοιξες μόνος σου από τον browser, η αποστολή δεν γίνεται.</li><li>Αλλιώς, πάτα Αντιγραφή. Στην εφαρμογή Connect IQ βρες το Kayak Speed, πάτα Settings, κάνε επικόλληση στο πεδίο Route και αποθήκευσε.</li></ol>
+<div id="acts"><button id="undo">Αναίρεση</button><button id="all">Όλη η διαδρομή</button><button id="clear">Καθάρισμα</button><input id="name" maxlength="24" autocomplete="off" aria-label="Όνομα διαδρομής" placeholder="Όνομα διαδρομής"><input id="code" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Κωδικός ρολογιού" placeholder="Κωδικός"><button id="send">Στείλε στο ρολόι</button></div></div>
+<details id="how"><summary>Πώς περνάει στο ρολόι</summary>
+<ol><li>Στο ρολόι πήγαινε στη Route, κράτα το UP και διάλεξε Get from phone. Δείχνει έναν κωδικό.</li><li>Γράψε τον κωδικό εδώ. Χρειάζεται μόνο την πρώτη φορά.</li><li>Πάτα Στείλε στο ρολόι. Μπορείς να στείλεις και πολλές διαδρομές, μία μία, και να τις πάρεις όλες μαζί μέσα σε 12 ώρες.</li></ol>
+<p><small>Η διαδρομή περνάει από το ntfy.sh, μια δημόσια υπηρεσία μηνυμάτων, και μένει εκεί περίπου 12 ώρες. Όποιος ξέρει τον κωδικό σου μπορεί να τη δει.</small></p>
+<p>Χωρίς κωδικό: πάτα Αντιγραφή, άνοιξε την εφαρμογή Connect IQ, Kayak Speed, Settings, και κάνε επικόλληση στο πεδίο Route.</p>
 <button id="copy">Αντιγραφή</button>
 <textarea id="text" readonly aria-label="Η διαδρομή σαν κείμενο"></textarea>
 <p><small>Για σχεδιασμό, όχι για ναυσιπλοΐα: δεν δείχνει βάθη, ξέρες ή πολύ μικρές βραχονησίδες, και η ακτή μπορεί να απέχει λίγο από την πραγματική. Ακτογραμμή: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Τοποθεσίες: GeoNames (CC BY).</small></p></details></div>
@@ -49,16 +52,12 @@ small{font-size:13px;color:var(--dim)}
 const $=i=>document.getElementById(i),c=$('c'),g=c.getContext('2d'),KEY='kayak-route-2',MAX=50;
 const R=180/Math.PI,mx=lon=>lon-24,my=lat=>-(R*Math.log(Math.tan(Math.PI/4+lat/R/2))-41); // Mercator, σε μοίρες
 const ilon=x=>x+24,ilat=y=>(2*Math.atan(Math.exp((41-y)/R))-Math.PI/2)*R;
-let pts=[],name='',dirty=false,lakes=[],kn=3,past=[],coast=null,places=[],W=0,H=0,sel=-1,note='';
+let pts=[],name='',code='',dirty=false,lakes=[],kn=3,past=[],coast=null,places=[],W=0,H=0,sel=-1,note='';
 let v={x:mx(23.85),y:my(37.78),s:600}; // κέντρο και pixel ανά μοίρα
-const load=d=>{if(!d)return;if(Array.isArray(d.pts))pts=d.pts.filter(p=>p.length===2&&p.every(Number.isFinite)).slice(0,MAX);if(typeof d.name==='string')name=d.name.slice(0,24);dirty=!!d.dirty;if(d.kn>=1&&d.kn<=8)kn=Math.min(6,Math.max(2,d.kn));if(d.v&&d.v.s>0)v=d.v};
+const load=d=>{if(!d)return;if(Array.isArray(d.pts))pts=d.pts.filter(p=>p.length===2&&p.every(Number.isFinite)).slice(0,MAX);if(typeof d.name==='string')name=d.name.slice(0,24);if(typeof d.code==='string')code=d.code;dirty=!!d.dirty;if(d.kn>=1&&d.kn<=8)kn=Math.min(6,Math.max(2,d.kn));if(d.v&&d.v.s>0)v=d.v};
 try{load(JSON.parse(localStorage.getItem(KEY)))}catch{}
-// Το ρολόι ανοίγει τη σελίδα με την τρέχουσα διαδρομή του. Ό,τι σχεδίασες εδώ και δεν έστειλες, έχει προτεραιότητα.
-let arrived=false;{const n=(/route=([-\d._]+)/.exec(location.href)||['',''])[1].split('_').map(Number);
-if(!dirty&&n.length>=4&&n.length%2===0&&n.every(Number.isFinite)){const q=[];for(let i=0;i<n.length&&q.length<MAX;i+=2)q.push([n[i],n[i+1]]);
-  if(JSON.stringify(q)!==JSON.stringify(pts)){pts=q;name=''}arrived=true}}
 const knText=()=>kn.toFixed(kn*2%1?2:1);
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({pts,name,dirty,kn,v}))}catch{}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({pts,name,code,dirty,kn,v}))}catch{}};
 const sx=x=>(x-v.x)*v.s+W/2,sy=y=>(y-v.y)*v.s+H/2,at=p=>[sx(mx(p[1])),sy(my(p[0]))];
 const geo=(x,y)=>[+ilat((y-H/2)/v.s+v.y).toFixed(5),+ilon((x-W/2)/v.s+v.x).toFixed(5)];
 const nm=(a,b)=>Math.hypot((b[1]-a[1])*60*Math.cos(a[0]/R),(b[0]-a[0])*60); // ίδιος τύπος με το ρολόι
@@ -134,11 +133,17 @@ $('undo').onclick=()=>{dirty=true;if(past.length)pts=past.pop();ui()};
 $('clear').onclick=()=>{keep();pts=[];dirty=false;name=$('name').value='';say('Καθάρισε. Με Αναίρεση γυρνάει πίσω.')};
 $('all').onclick=fit;
 $('name').value=name;$('name').oninput=e=>{name=e.target.value;save()};
-// Η εφαρμογή που άνοιξε τη σελίδα πιάνει τη διεύθυνση και δίνει τις τιμές στο ρολόι: connectiq://oauth στο Connect IQ, http://localhost στο Garmin Connect.
-$('send').onclick=()=>{const n=name.trim()||'Route '+new Date().toLocaleString('el-GR',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}).replace(',','');
-  dirty=false;save();
-  location.href=(/via=gcm/.test(location.href)?'http://localhost/':'connectiq://oauth')+'?route='+pts.map(p=>p[0].toFixed(5)+'_'+p[1].toFixed(5)).join('_')+'&name='+encodeURIComponent(n);
-  setTimeout(()=>{$('how').open=true;say('Αν δεν έφτασε στο ρολόι, δες πιο κάτω')},3000)};
+$('code').value=code;$('code').oninput=e=>{code=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');save()};
+// Το ρολόι διαβάζει από το ντουλάπι με τον κωδικό του. Μία γραμμή ανά διαδρομή: ώρα|όνομα|lat_lon_lat_lon.
+let sending=false;
+$('send').onclick=async()=>{
+  if(code.length!==8){$('how').open=true;$('code').focus();return say('Γράψε τον κωδικό των 8 χαρακτήρων από το ρολόι')}
+  if(sending)return;sending=true;say('Στέλνω…');
+  const n=name.replace(/[|\n]/g,' ').trim()||'Route '+new Date().toLocaleString('el-GR',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).replace(',','');
+  try{const r=await fetch('https://ntfy.sh/kayak-'+code,{method:'POST',body:Math.floor(Date.now()/1000)+'|'+n+'|'+pts.map(p=>p[0].toFixed(5)+'_'+p[1].toFixed(5)).join('_')});
+    if(!r.ok)throw 0;dirty=false;say('Στάλθηκε. Στο ρολόι: Get from phone')}
+  catch{say('Δεν στάλθηκε. Έλεγξε το ίντερνετ και ξαναδοκίμασε.')}
+  sending=false};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('text').value);say('Αντιγράφηκε. Κάν’ το επικόλληση στο Connect IQ.')}catch{$('how').open=true;$('text').focus();$('text').select();say('Αντίγραψε το κείμενο από κάτω')}};
 const size=()=>{W=c.clientWidth;H=c.clientHeight;const d=devicePixelRatio||1;c.width=W*d;c.height=H*d;paint()};
 colours();const ro=new ResizeObserver(size);ro.observe(c);
@@ -148,7 +153,7 @@ document.fonts?.ready.then(draw);
 Promise.all(['coast.json','places.json'].map(u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()}))).then(([a,b])=>{
   const shape=r=>{const path=new Path2D();let x=r[0],y=r[1],B=[1e9,1e9,-1e9,-1e9];
     for(let i=0;i<r.length;i+=2){if(i){x+=r[i];y+=r[i+1]}const X=mx(x/1e4),Y=my(y/1e4);i?path.lineTo(X,Y):path.moveTo(X,Y);B=[Math.min(B[0],X),Math.min(B[1],Y),Math.max(B[2],X),Math.max(B[3],Y)]}
-    path.closePath();return{path,b:B}};coast=a.land.map(shape);lakes=a.lakes.map(shape);if(arrived&&W)fit();
+    path.closePath();return{path,b:B}};coast=a.land.map(shape);lakes=a.lakes.map(shape);
   places=b.map(p=>[...p,mx(p[0]),my(p[1])]);ui()}).catch(()=>{note='Ο χάρτης δεν φορτώθηκε. Άνοιξε ξανά τη σελίδα.';ui()});
 ui();
 }</script></body></html>

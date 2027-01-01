@@ -13,6 +13,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor
 #msg{position:absolute;left:12px;right:12px;top:66px;text-align:center;pointer-events:none}
 #msg span{display:inline-block;padding:6px 12px;border-radius:6px;background:var(--bg);font-size:15px}
 #kind{position:absolute;left:12px;top:12px;display:flex}#kind button{border-radius:8px 0 0 8px}#kind button+button{border-radius:0 8px 8px 0;border-left:0}#kind [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#mine{position:absolute;right:12px;top:12px}
 #osm{position:absolute;right:0;bottom:0;padding:1px 6px;background:var(--bg);font-size:12px}
 #zoom{position:absolute;right:12px;bottom:32px;display:grid;gap:8px}
 button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:600 16px "Roboto Condensed",sans-serif-condensed,system-ui,sans-serif;cursor:pointer}
@@ -28,9 +29,10 @@ h1{margin:0;font-size:34px;line-height:1.05;font-weight:700;font-variant-numeric
 #speed button{width:44px;padding:0;font-size:20px}
 #kn{width:62px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
 #acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
-#name{grid-column:1/-1;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:400 16px "Roboto Condensed",sans-serif-condensed,system-ui,sans-serif}
+#name{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:400 16px "Roboto Condensed",sans-serif-condensed,system-ui,sans-serif}
 #send{grid-column:1/-1;background:var(--route);border-color:var(--route);color:var(--on)}
 dialog{max-width:340px;border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0008}dialog b{font-size:20px}dialog button{width:100%;margin-top:10px}#go{background:var(--route);border-color:var(--route);color:var(--on)}
+#list ul{list-style:none;margin:12px 0 0;padding:0;max-height:55dvh;overflow:auto}#list li{display:flex;gap:8px;margin-bottom:8px}#list li button{margin:0}#list li button:first-child{flex:1;padding:6px 12px;text-align:left;overflow-wrap:anywhere}#list li button+button{width:auto;min-width:44px;padding:0 10px}#list small{display:block;font-weight:400}#list{width:calc(100% - 24px)}
 details{margin-top:10px}summary{min-height:32px;cursor:pointer;color:var(--dim)}
 ol{margin:4px 0;padding-left:22px}p{margin:8px 0 0}
 a{color:inherit}textarea{margin-top:8px;width:100%;height:64px;font-size:16px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
@@ -39,17 +41,19 @@ small{font-size:13px;color:var(--dim)}
 <div id="map"><canvas id="c" aria-label="Χάρτης. Πάτα για να βάλεις σημείο."></canvas>
 <div id="msg" role="status"><span>Φορτώνει ο χάρτης…</span></div>
 <div id="kind" role="group" aria-label="Χάρτης"><button id="rich">Αναλυτικός</button><button id="plain">Απλός</button></div>
+<button id="mine">Διαδρομές</button>
 <div id="osm">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></div>
 <div id="zoom"><button id="in" aria-label="Πιο κοντά">+</button><button id="out" aria-label="Πιο μακριά">−</button></div></div>
 <div id="panel"><div>
 <div id="sum"><div><h1 id="total">0.00 nm</h1><p id="time"></p></div>
 <div id="speed"><button id="slow" aria-label="Πιο αργά">−</button><span id="kn"></span><button id="fast" aria-label="Πιο γρήγορα">+</button></div></div>
-<div id="acts"><button id="pop">Σβήσε τελευταίο</button><button id="undo">Αναίρεση</button><button id="all">Όλη η διαδρομή</button><button id="clear">Καθάρισμα</button><input id="name" maxlength="24" autocomplete="off" aria-label="Όνομα διαδρομής" placeholder="Όνομα διαδρομής"><button id="send">Στείλε στο ρολόι</button></div></div>
+<div id="acts"><button id="pop">Σβήσε τελευταίο</button><button id="undo">Αναίρεση</button><button id="all">Όλη η διαδρομή</button><button id="clear">Καθάρισμα</button><input id="name" maxlength="24" autocomplete="off" aria-label="Όνομα διαδρομής" placeholder="Όνομα διαδρομής"><button id="keep">Αποθήκευση</button><button id="send">Στείλε στο ρολόι</button></div></div>
 <details id="how"><summary>Αν δεν φτάνει στο ρολόι</summary>
 <ol><li>Άνοιξε αυτή τη σελίδα από το ρολόι: στη Route κράτα το UP και διάλεξε Plan on phone. Το Connect IQ στο κινητό πρέπει να δείχνει το ρολόι συνδεδεμένο. Αν την άνοιξες μόνος σου από τον browser, η αποστολή δεν γίνεται.</li><li>Αλλιώς, πάτα Αντιγραφή. Στην εφαρμογή Connect IQ βρες το Sea Kayak Buddy (πρώην Kayak Speed), πάτα Settings, κάνε επικόλληση στο πεδίο Route και αποθήκευσε.</li></ol>
 <button id="copy">Αντιγραφή</button>
 <textarea id="text" readonly aria-label="Η διαδρομή σαν κείμενο"></textarea>
 <p><small>Για σχεδιασμό, όχι για ναυσιπλοΐα: δεν δείχνει βάθη, ξέρες ή πολύ μικρές βραχονησίδες, και η ακτή μπορεί να απέχει λίγο από την πραγματική. Ακτογραμμή: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Τοποθεσίες: GeoNames (CC BY).</small></p></details></div>
+<dialog id="list" aria-labelledby="listh"><b id="listh">Οι διαδρομές μου</b><ul></ul><p id="none">Καμία ακόμα. Δώσε όνομα και πάτα Αποθήκευση. Όποια στέλνεις στο ρολόι μπαίνει εδώ μόνη της.</p><button id="shut">Κλείσιμο</button></dialog>
 <dialog id="ask" aria-labelledby="askh"><b id="askh">Σύνδεσε πρώτα το Connect IQ</b><p>Άνοιξε την εφαρμογή Connect IQ και περίμενε να δείξει το ρολόι συνδεδεμένο. Μετά γύρνα εδώ και στείλε τη διαδρομή. Ό,τι σχεδίασες μένει.</p><button id="go">Είναι συνδεδεμένο, στείλε</button><button id="no">Όχι ακόμα</button></dialog>
 <script>{
 const $=i=>document.getElementById(i),c=$('c'),g=c.getContext('2d'),KEY='kayak-route-2',MAX=50;
@@ -63,6 +67,12 @@ try{load(JSON.parse(localStorage.getItem(KEY)))}catch{}
 let arrived=false;{const n=(/route=([-\d._]+)/.exec(location.href)||['',''])[1].split('_').map(Number);
 if(!dirty&&n.length>=4&&n.length%2===0&&n.every(Number.isFinite)){const q=[];for(let i=0;i<n.length&&q.length<MAX;i+=2)q.push([n[i],n[i+1]]);
   if(JSON.stringify(q)!==JSON.stringify(pts)){pts=q;name=''}arrived=true}}
+// Οι διαδρομές μου: μένουν μόνο σε αυτόν τον browser. Ίδιο όνομα αντικαθιστά, όπως στο ρολόι.
+let mine=null;try{const a=JSON.parse(localStorage.getItem(KEY+'-list'));if(Array.isArray(a))mine=a.filter(r=>r&&typeof r.name==='string'&&Array.isArray(r.pts)&&r.pts.length>1&&r.pts.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)))}catch{}
+const store=a=>{try{localStorage.setItem(KEY+'-list',JSON.stringify(a));mine=a;return true}catch{return false}};
+const add=n=>store([{name:n,pts:pts.map(p=>[...p])},...mine.filter(r=>r.name!==n)]);
+if(!mine){mine=[];if(pts.length>1)add(name.trim()||'Τελευταία διαδρομή')}
+if(!name&&pts.length>1)name=mine.find(r=>JSON.stringify(r.pts)===JSON.stringify(pts))?.name||'';
 const knText=()=>kn.toFixed(kn*2%1?2:1);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({pts,name,dirty,kn,v}))}catch{}};
 const sx=x=>(x-v.x)*v.s+W/2,sy=y=>(y-v.y)*v.s+H/2,at=p=>[sx(mx(p[1])),sy(my(p[0]))];
@@ -123,7 +133,7 @@ function ui(){
   $('total').textContent=fmt(t)+' nm';const m=Math.round(t/kn*60);
   $('time').textContent=(m<60?m+' λεπτά':Math.floor(m/60)+' ώ. '+String(m%60).padStart(2,'0')+' λ.');
   $('kn').textContent=knText()+' kn';$('slow').disabled=kn<=2;$('fast').disabled=kn>=6;
-  $('undo').disabled=!past.length;$('clear').disabled=$('pop').disabled=!pts.length;$('all').disabled=$('copy').disabled=$('send').disabled=pts.length<2;
+  $('undo').disabled=!past.length;$('clear').disabled=$('pop').disabled=!pts.length;$('all').disabled=$('copy').disabled=$('send').disabled=$('keep').disabled=pts.length<2;
   $('text').value=pts.map(p=>p[0].toFixed(5)+','+p[1].toFixed(5)).join(';');
   const s=note||(!coast?'Φορτώνει ο χάρτης…':pts.length===0?'Πάτα στη θάλασσα για το πρώτο σημείο':pts.length===1?'Πάτα για το επόμενο σημείο':'');
   $('msg').hidden=!s;$('msg').firstChild.textContent=s;save();draw();
@@ -156,14 +166,26 @@ c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
 c.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*.0015),...pos(e))},{passive:false});
 $('in').onclick=()=>zoomAt(1.6,W/2,H/2);$('out').onclick=()=>zoomAt(1/1.6,W/2,H/2);
 $('slow').onclick=()=>{kn=Math.max(2,kn-.25);ui()};$('fast').onclick=()=>{kn=Math.min(6,kn+.25);ui()};
-$('undo').onclick=()=>{dirty=true;if(past.length)pts=past.pop();ui()};
+$('undo').onclick=()=>{dirty=true;if(past.length){pts=past.pop();if(pts.n!==undefined)name=$('name').value=pts.n}ui()};
 $('pop').onclick=()=>{keep();pts.pop();ui()};
-$('clear').onclick=()=>{keep();pts=[];dirty=false;name=$('name').value='';say('Καθάρισε. Με Αναίρεση γυρνάει πίσω.')};
+const keepAll=()=>{keep();past.at(-1).n=name}; // κρατάει και το όνομα για την Αναίρεση
+$('clear').onclick=()=>{keepAll();pts=[];dirty=false;name=$('name').value='';say('Καθάρισε. Με Αναίρεση γυρνάει πίσω.')};
 $('all').onclick=fit;$('rich').onclick=()=>kind(true);$('plain').onclick=()=>kind(false);kind(rich);
 $('name').value=name;$('name').oninput=e=>{name=e.target.value;save()};
+const title=()=>name.trim()||'Route '+new Date().toLocaleString('el-GR',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}).replace(',','');
+$('keep').onclick=()=>{const n=title();name=$('name').value=n;say(add(n)?'Αποθηκεύτηκε στις Διαδρομές':'Δεν αποθηκεύτηκε, το κινητό δεν το επιτρέπει')};
+const rows=()=>{const u=$('list').querySelector('ul');u.replaceChildren(...mine.map(r=>{
+  const li=document.createElement('li'),o=document.createElement('button'),x=document.createElement('button'),i=document.createElement('small');
+  let t=0;for(let k=1;k<r.pts.length;k++)t+=nm(r.pts[k-1],r.pts[k]);
+  i.textContent=fmt(t)+' nm, '+r.pts.length+' σημεία';o.append(r.name,i);
+  o.onclick=()=>{keepAll();pts=r.pts.slice(0,MAX).map(p=>[...p]);name=$('name').value=r.name;$('list').close();fit();say('Άνοιξε: '+r.name)};
+  x.textContent='✕';x.setAttribute('aria-label','Σβήσε '+r.name);
+  x.onclick=()=>{if(x.textContent==='✕'){x.textContent='Σβήσιμο;';return}store(mine.filter(m=>m!==r));rows()};
+  li.append(o,x);return li}));$('none').hidden=!!mine.length};
+$('mine').onclick=()=>{rows();$('list').showModal()};$('shut').onclick=()=>$('list').close();
 // Η εφαρμογή που άνοιξε τη σελίδα πιάνει τη διεύθυνση και δίνει τις τιμές στο ρολόι: connectiq://oauth στο Connect IQ, http://localhost στο Garmin Connect.
 $('send').onclick=()=>$('ask').showModal();$('no').onclick=()=>$('ask').close();
-$('go').onclick=()=>{$('ask').close();const n=name.trim()||'Route '+new Date().toLocaleString('el-GR',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}).replace(',','');
+$('go').onclick=()=>{$('ask').close();const n=title();name=$('name').value=n;add(n);
   dirty=false;save();
   location.href=(/via=gcm/.test(location.href)?'http://localhost/':'connectiq://oauth')+'?route='+pts.map(p=>p[0].toFixed(5)+'_'+p[1].toFixed(5)).join('_')+'&name='+encodeURIComponent(n);
   setTimeout(()=>{$('how').open=true;say('Αν δεν έφτασε στο ρολόι, δες πιο κάτω')},3000)};

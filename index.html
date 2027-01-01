@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="el"><head><meta charset="utf-8">
+<title>Kayak Speed Route</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fffdf6,#14202b);--ink:light-dark(#1b1b1b,#f1ead8);--dim:light-dark(#5d5a50,#b3ab97);--line:light-dark(#d9cfae,#35434f);--sea:light-dark(#cfe8f3,#0d2c40);--land:light-dark(#f3dfa2,#4a452f);--coast:light-dark(#4a4330,#b9ab78);--route:light-dark(#aa00aa,#ff6bff);--on:light-dark(#fff,#1b061b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;height:100dvh;background:var(--bg);color:var(--ink);font:400 16px/1.4 "Roboto Condensed",sans-serif-condensed,system-ui,sans-serif;overflow:hidden}
+#map{position:relative;flex:1;min-height:180px;background:var(--sea)}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#msg{position:absolute;left:12px;right:12px;top:12px;text-align:center;pointer-events:none}
+#msg span{display:inline-block;padding:6px 12px;border-radius:6px;background:var(--bg);font-size:15px}
+#zoom{position:absolute;right:12px;bottom:12px;display:grid;gap:8px}
+button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:600 16px "Roboto Condensed",sans-serif-condensed,system-ui,sans-serif;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,summary:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--route);outline-offset:2px}
+#zoom button{width:44px;padding:0;font-size:22px}
+#panel{padding:12px 16px 14px;max-height:55dvh;overflow:auto;border-top:1px solid var(--line)}
+#panel>div,details{max-width:760px;margin:0 auto}
+#sum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+h1{margin:0;font-size:34px;line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums}
+#time{margin:2px 0 0;color:var(--dim)}
+#speed{display:flex;align-items:center;gap:8px}
+#speed button{width:44px;padding:0;font-size:20px}
+#kn{width:62px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+#acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+#name{grid-column:1/-1;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:400 16px "Roboto Condensed",sans-serif-condensed,system-ui,sans-serif}
+#send{grid-column:1/-1;background:var(--route);border-color:var(--route);color:var(--on)}
+details{margin-top:10px}summary{min-height:32px;cursor:pointer;color:var(--dim)}
+ol{margin:4px 0;padding-left:22px}p{margin:8px 0 0}
+a{color:inherit}textarea{margin-top:8px;width:100%;height:64px;font-size:16px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
+small{font-size:13px;color:var(--dim)}
+</style></head><body>
+<div id="map"><canvas id="c" aria-label="Χάρτης. Πάτα για να βάλεις σημείο."></canvas>
+<div id="msg" role="status"><span>Φορτώνει ο χάρτης…</span></div>
+<div id="zoom"><button id="in" aria-label="Πιο κοντά">+</button><button id="out" aria-label="Πιο μακριά">−</button></div></div>
+<div id="panel"><div>
+<div id="sum"><div><h1 id="total">0.00 nm</h1><p id="time"></p></div>
+<div id="speed"><button id="slow" aria-label="Πιο αργά">−</button><span id="kn"></span><button id="fast" aria-label="Πιο γρήγορα">+</button></div></div>
+<div id="acts"><button id="undo">Αναίρεση</button><button id="all">Όλη η διαδρομή</button><button id="clear">Καθάρισμα</button><input id="name" maxlength="24" autocomplete="off" aria-label="Όνομα διαδρομής" placeholder="Όνομα διαδρομής"><button id="send">Στείλε στο ρολόι</button></div></div>
+<details id="how"><summary>Αν δεν φτάνει στο ρολόι</summary>
+<ol><li>Άνοιξε αυτή τη σελίδα από το ρολόι: στη Route κράτα το UP και διάλεξε Plan on phone. Αν την άνοιξες μόνος σου από τον browser, η αποστολή δεν γίνεται.</li><li>Αλλιώς, πάτα Αντιγραφή. Στην εφαρμογή Connect IQ βρες το Kayak Speed, πάτα Settings, κάνε επικόλληση στο πεδίο Route και αποθήκευσε.</li></ol>
+<button id="copy">Αντιγραφή</button>
+<textarea id="text" readonly aria-label="Η διαδρομή σαν κείμενο"></textarea>
+<p><small>Για σχεδιασμό, όχι για ναυσιπλοΐα: δεν δείχνει βάθη, ξέρες ή πολύ μικρές βραχονησίδες, και η ακτή μπορεί να απέχει λίγο από την πραγματική. Ακτογραμμή: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Τοποθεσίες: GeoNames (CC BY).</small></p></details></div>
+<script>{
+const $=i=>document.getElementById(i),c=$('c'),g=c.getContext('2d'),KEY='kayak-route-2',MAX=50;
+const R=180/Math.PI,mx=lon=>lon-24,my=lat=>-(R*Math.log(Math.tan(Math.PI/4+lat/R/2))-41); // Mercator, σε μοίρες
+const ilon=x=>x+24,ilat=y=>(2*Math.atan(Math.exp((41-y)/R))-Math.PI/2)*R;
+let pts=[],name='',dirty=false,lakes=[],kn=3,past=[],coast=null,places=[],W=0,H=0,sel=-1,note='';
+let v={x:mx(23.85),y:my(37.78),s:600}; // κέντρο και pixel ανά μοίρα
+const load=d=>{if(!d)return;if(Array.isArray(d.pts))pts=d.pts.filter(p=>p.length===2&&p.every(Number.isFinite)).slice(0,MAX);if(typeof d.name==='string')name=d.name.slice(0,24);dirty=!!d.dirty;if(d.kn>=1&&d.kn<=8)kn=Math.min(6,Math.max(2,d.kn));if(d.v&&d.v.s>0)v=d.v};
+try{load(JSON.parse(localStorage.getItem(KEY)))}catch{}
+// Το ρολόι ανοίγει τη σελίδα με την τρέχουσα διαδρομή του. Ό,τι σχεδίασες εδώ και δεν έστειλες, έχει προτεραιότητα.
+let arrived=false;{const n=(new URLSearchParams(location.search).get('route')||'').split('_').map(Number);
+if(!dirty&&n.length>=4&&n.length%2===0&&n.every(Number.isFinite)){const q=[];for(let i=0;i<n.length&&q.length<MAX;i+=2)q.push([n[i],n[i+1]]);
+  if(JSON.stringify(q)!==JSON.stringify(pts)){pts=q;name=''}arrived=true}}
+const knText=()=>kn.toFixed(kn*2%1?2:1);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({pts,name,dirty,kn,v}))}catch{}};
+const sx=x=>(x-v.x)*v.s+W/2,sy=y=>(y-v.y)*v.s+H/2,at=p=>[sx(mx(p[1])),sy(my(p[0]))];
+const geo=(x,y)=>[+ilat((y-H/2)/v.s+v.y).toFixed(5),+ilon((x-W/2)/v.s+v.x).toFixed(5)];
+const nm=(a,b)=>Math.hypot((b[1]-a[1])*60*Math.cos(a[0]/R),(b[0]-a[0])*60); // ίδιος τύπος με το ρολόι
+const fmt=n=>n.toFixed(n<10?2:1);
+const css=n=>{const e=document.createElement('i');e.style.color=`var(--${n})`;document.body.append(e);const r=getComputedStyle(e).color;e.remove();return r};
+let col={};const colours=()=>{for(const n of['bg','ink','dim','sea','land','coast','route','on'])col[n]=css(n)};
+let queued=false;const draw=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;paint()})}};
+function text(t,x,y,f,fill,halo){g.font=f+' "Roboto Condensed",sans-serif-condensed,system-ui,sans-serif';g.lineJoin='round';g.lineWidth=4;g.strokeStyle=halo;g.strokeText(t,x,y);g.fillStyle=fill;g.fillText(t,x,y)}
+function paint(){
+  const d=devicePixelRatio||1;g.setTransform(d,0,0,d,0,0);g.fillStyle=col.sea;g.fillRect(0,0,W,H);
+  g.textAlign='center';g.textBaseline='middle';
+  if(coast){
+    const x0=v.x-W/2/v.s,x1=v.x+W/2/v.s,y0=v.y-H/2/v.s,y1=v.y+H/2/v.s;
+    g.setTransform(d*v.s,0,0,d*v.s,d*(W/2-v.x*v.s),d*(H/2-v.y*v.s));g.fillStyle=col.land;g.strokeStyle=col.coast;g.lineWidth=1/v.s;
+    for(const p of coast)if(p.b[0]<x1&&p.b[2]>x0&&p.b[1]<y1&&p.b[3]>y0){g.fill(p.path);g.stroke(p.path)}
+    g.fillStyle=col.sea;for(const p of lakes)if(p.b[0]<x1&&p.b[2]>x0&&p.b[1]<y1&&p.b[3]>y0){g.fill(p.path);g.stroke(p.path)}
+    g.setTransform(d,0,0,d,0,0);
+    const used=[];
+    for(const p of places){const x=sx(p[4]),y=sy(p[5]);if(x<0||x>W||y<0||y>H)continue;
+      const w=p[3].length*4+10;if(used.some(u=>Math.abs(u[0]-x)<u[2]+w&&Math.abs(u[1]-y)<26))continue;
+      used.push([x,y,w]);g.fillStyle=col.dim;g.beginPath();g.arc(x,y,2.5,0,7);g.fill();text(p[3],x,y-11,'400 14px',col.ink,col.land);if(used.length>22)break}
+  }
+  const q=pts.map(at);
+  if(q.length){
+    g.strokeStyle=col.route;g.lineWidth=3;g.lineJoin='round';g.beginPath();q.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.stroke();
+    for(let i=1;i<q.length;i++)if(Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1])>62)
+      text(fmt(nm(pts[i-1],pts[i])),(q[i][0]+q[i-1][0])/2,(q[i][1]+q[i-1][1])/2,'700 16px',col.route,col.bg);
+    q.forEach((p,i)=>{g.beginPath();g.arc(p[0],p[1],i===sel?15:11,0,7);g.fillStyle=col.route;g.fill();g.lineWidth=2;g.strokeStyle=col.bg;g.stroke();g.font='700 14px "Roboto Condensed",sans-serif-condensed,sans-serif';g.fillStyle=col.on;g.fillText(i+1,p[0],p[1]+1)});
+  }
+  let unit=.01;const one=v.s/60/Math.cos(ilat(v.y)/R); // pixel ανά ναυτικό μίλι
+  for(const u of[.05,.1,.2,.5,1,2,5,10,20,50,100])if(u*one<W*.3)unit=u;
+  const y=H-16,w=unit*one;g.strokeStyle=col.ink;g.lineWidth=2;g.beginPath();g.moveTo(14,y-5);g.lineTo(14,y);g.lineTo(14+w,y);g.lineTo(14+w,y-5);g.stroke();
+  text(unit+' nm',14+w/2,y-13,'600 14px',col.ink,col.bg);
+}
+function ui(){
+  let t=0;for(let i=1;i<pts.length;i++)t+=nm(pts[i-1],pts[i]);
+  $('total').textContent=fmt(t)+' nm';const m=Math.round(t/kn*60);
+  $('time').textContent=(m<60?m+' λεπτά':Math.floor(m/60)+' ώ. '+String(m%60).padStart(2,'0')+' λ.')+' με '+knText()+' κόμβους';
+  $('kn').textContent=knText()+' kn';$('slow').disabled=kn<=2;$('fast').disabled=kn>=6;
+  $('undo').disabled=!past.length;$('clear').disabled=!pts.length;$('all').disabled=$('copy').disabled=$('send').disabled=pts.length<2;
+  $('text').value=pts.map(p=>p[0].toFixed(5)+','+p[1].toFixed(5)).join(';');
+  const s=note||(!coast?'Φορτώνει ο χάρτης…':pts.length===0?'Πάτα στη θάλασσα για το πρώτο σημείο':pts.length===1?'Πάτα για το επόμενο σημείο':'');
+  $('msg').hidden=!s;$('msg').firstChild.textContent=s;save();draw();
+}
+let timer;const say=s=>{note=s;ui();clearTimeout(timer);timer=setTimeout(()=>{note='';ui()},2600)};
+const keep=()=>{dirty=true;past.push(pts.map(p=>[...p]));if(past.length>100)past.shift()};
+function zoomAt(f,x,y){const s=Math.min(60000,Math.max(40,v.s*f)),k=1/v.s-1/s;v.x+=(x-W/2)*k;v.y+=(y-H/2)*k;v.s=s;save();draw()}
+function fit(){const X=pts.map(p=>mx(p[1])),Y=pts.map(p=>my(p[0])),a=Math.min(...X),b=Math.max(...X),e=Math.min(...Y),f=Math.max(...Y);
+  v={x:(a+b)/2,y:(e+f)/2,s:Math.min(30000,Math.max(40,Math.min((W-90)/(b-a||1e-9),(H-90)/(f-e||1e-9))))};save();draw()}
+const down=new Map();let moved=false,multi=false,start=null,grabbed=false;
+const pos=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+c.addEventListener('pointerdown',e=>{const p=pos(e);try{c.setPointerCapture(e.pointerId)}catch{}down.set(e.pointerId,p);
+  if(down.size===1){moved=multi=grabbed=false;start=p;sel=pts.findLastIndex(q=>{const s=at(q);return Math.hypot(s[0]-p[0],s[1]-p[1])<22})}else{multi=true;if(!grabbed)sel=-1}draw()});
+c.addEventListener('pointermove',e=>{const o=down.get(e.pointerId);if(!o)return;const p=pos(e);
+  if(down.size===2){const z=[...down].find(([i])=>i!==e.pointerId)[1];
+    const a=Math.hypot(o[0]-z[0],o[1]-z[1]),b=Math.hypot(p[0]-z[0],p[1]-z[1]);v.x-=(p[0]-o[0])/2/v.s;v.y-=(p[1]-o[1])/2/v.s;if(a>5)zoomAt(b/a,(p[0]+z[0])/2,(p[1]+z[1])/2);moved=true}
+  else if(down.size===1&&!multi){if(!moved&&Math.hypot(p[0]-start[0],p[1]-start[1])<8)return;
+    if(!moved&&sel>=0){keep();grabbed=true}
+    if(sel>=0)pts[sel]=geo(...p);else{const f=moved?o:start;v.x-=(p[0]-f[0])/v.s;v.y-=(p[1]-f[1])/v.s}
+    moved=true}
+  down.set(e.pointerId,p);if(grabbed)ui();else draw()});
+const up=e=>{if(!down.delete(e.pointerId)||down.size)return;
+  if(e.type==='pointerup'&&!moved&&!multi&&coast){
+    if(pts.length>=MAX)say('Μέχρι '+MAX+' σημεία');
+    else if(sel>=0&&sel===pts.length-1)say('Σύρε το σημείο για να το μετακινήσεις');
+    else{keep();pts.push(sel>=0?[...pts[sel]]:geo(...start))}} // πάτημα σε παλιό σημείο: η διαδρομή γυρνά εκεί
+  sel=-1;ui()};
+c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+c.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*.0015),...pos(e))},{passive:false});
+$('in').onclick=()=>zoomAt(1.6,W/2,H/2);$('out').onclick=()=>zoomAt(1/1.6,W/2,H/2);
+$('slow').onclick=()=>{kn=Math.max(2,kn-.25);ui()};$('fast').onclick=()=>{kn=Math.min(6,kn+.25);ui()};
+$('undo').onclick=()=>{dirty=true;if(past.length)pts=past.pop();ui()};
+$('clear').onclick=()=>{keep();pts=[];dirty=false;name=$('name').value='';say('Καθάρισε. Με Αναίρεση γυρνάει πίσω.')};
+$('all').onclick=fit;
+$('name').value=name;$('name').oninput=e=>{name=e.target.value;save()};
+// Το Garmin Connect πιάνει τη διεύθυνση connectiq://oauth και δίνει τις τιμές στο ρολόι.
+$('send').onclick=()=>{const n=name.trim()||'Route '+new Date().toLocaleString('el-GR',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}).replace(',','');
+  dirty=false;save();
+  location.href='connectiq://oauth?route='+pts.map(p=>p[0].toFixed(5)+'_'+p[1].toFixed(5)).join('_')+'&name='+encodeURIComponent(n);
+  setTimeout(()=>{$('how').open=true;say('Αν δεν έφτασε στο ρολόι, δες πιο κάτω')},3000)};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('text').value);say('Αντιγράφηκε. Κάν’ το επικόλληση στο Connect IQ.')}catch{$('how').open=true;$('text').focus();$('text').select();say('Αντίγραψε το κείμενο από κάτω')}};
+const size=()=>{W=c.clientWidth;H=c.clientHeight;const d=devicePixelRatio||1;c.width=W*d;c.height=H*d;paint()};
+colours();const ro=new ResizeObserver(size);ro.observe(c);
+const recolour=()=>{colours();draw()};matchMedia('(prefers-color-scheme:dark)').addEventListener('change',recolour);
+const mo=new MutationObserver(recolour);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+document.fonts?.ready.then(draw);
+Promise.all(['coast.json','places.json'].map(u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()}))).then(([a,b])=>{
+  const shape=r=>{const path=new Path2D();let x=r[0],y=r[1],B=[1e9,1e9,-1e9,-1e9];
+    for(let i=0;i<r.length;i+=2){if(i){x+=r[i];y+=r[i+1]}const X=mx(x/1e4),Y=my(y/1e4);i?path.lineTo(X,Y):path.moveTo(X,Y);B=[Math.min(B[0],X),Math.min(B[1],Y),Math.max(B[2],X),Math.max(B[3],Y)]}
+    path.closePath();return{path,b:B}};coast=a.land.map(shape);lakes=a.lakes.map(shape);if(arrived&&W)fit();
+  places=b.map(p=>[...p,mx(p[0]),my(p[1])]);ui()}).catch(()=>{note='Ο χάρτης δεν φορτώθηκε. Άνοιξε ξανά τη σελίδα.';ui()});
+ui();
+}</script></body></html>
